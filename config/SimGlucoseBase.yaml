@@ -1,0 +1,149 @@
+GymParams:
+  TaskParams:
+    action_penalty: 0.01
+    crash_penalty: 0.0s
+    max_episode_steps: 500
+    evaluation_period: 2000
+    num_episodes_to_run: 5
+    task_reset_mode: random
+    context_horizon: 5
+    context_mode_train: discrete
+    context_visible: false
+    self_paced_exploration: false
+  SimulationParams:
+    patient_id: 2
+    obs_window: 12
+    obs_features:
+    - cgm
+    - insulin
+    n_actions: 1
+    sensor: GuardianRT
+    glucose_max: 600
+    glucose_min: 39
+    pump: Insulet
+    insulin_max: 1.0
+    insulin_min: 0
+    meal_times_mean:
+    - 8
+    - 10.5
+    - 13
+    - 16.5
+    - 20
+    - 22.5
+    time_variance:
+    - 60
+    - 30
+    - 60
+    - 30
+    - 60
+    - 30
+    time_lower_bound:
+    - 7
+    - 10
+    - 12
+    - 16
+    - 19
+    - 22
+    time_upper_bound:
+    - 9
+    - 11
+    - 14
+    - 17
+    - 21
+    - 23
+    meal_prob:
+    - 0.95
+    - -1
+    - 0.95
+    - -1
+    - 0.95
+    - -1
+    meal_amount:
+    - 45 #45
+    - 30 #30
+    - 85 #85
+    - 30 #30
+    - 80 #80
+    - 30 #30
+    meal_variance:
+    - 5
+    - 3
+    - 5
+    - 3
+    - 10
+    - 3
+    val_meal_prob:
+    - 1
+    - -1
+    - 1
+    - -1
+    - 1
+    - -1
+    val_meal_amount:
+    - 40
+    - 0
+    - 80
+    - 0
+    - 60
+    - 0
+    val_meal_variance:
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    val_time_variance:
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    - 1.0e-08
+    t_meal: 20
+    experiment_folder: ${experiment.experiment_dir}
+    device: ${experiment.device}
+    verbose: ${experiment.verbose}
+    seed: ${experiment.seed}
+NeuralModelParams:
+  learning_rate: 0.001
+  layer_norm: true
+  model_path: ''
+  model_based_learning_period: 1000
+  model_learning_period: 100
+  epochs: 5
+  model_rollout_horizon: 1
+  learning_starts: 2048
+  hidden_units:
+    - 256
+    - 256
+    - 64
+  model_mode: mse
+  n_steps_to_eval: 1000
+  batch_size: 512
+  n_traj_seg_to_eval: 50
+AgentParams:
+  agent_name: SAC
+  mode: train
+  soft_alpha: 0.005
+  learning_rate_actor: 0.0003
+  learning_rate_critic: 0.0003
+  batch_size: 512
+  target_network_frequency: 1
+  noise_clip: 0.5
+  entropy_alpha: 0.2
+  gamma_discount: 0.99
+  model_path: ''
+  total_training_steps: 200000
+  replay_buffer_size: 200000
+  learning_starts: 2000
+  policy_update_frequency: 1
+  use_layer_norm: true
+JobParams:
+  gpu: false
+  job_name: 'simglucose'
+  run_mode: "training"
+  seed: 1
+  capture_video: false
+  output_path: ''
+  experiment_name: model_based_meta

@@ -1,0 +1,16 @@
+tqdm==4.66.5
+casadi==3.6.6
+gymnasium==1.0.0a1
+IPython==8.27.0
+ipykernel==6.29.5
+tensorflow[and-cuda]
+tensorflow_probability
+tf-keras>=2.18
+hydra-core
+pygame
+tensorboardX
+tqdm
+matplotlib
+imageio
+scikit-learn
+do_mpc

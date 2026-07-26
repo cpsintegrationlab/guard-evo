@@ -1,0 +1,40 @@
+GymParams:
+  RobotParams: {}
+  TaskParams:
+    max_episode_steps: 500
+    evaluation_period: 10000
+    num_episodes_to_run: 5
+    task_reset_mode: random
+    change_dynamics: true
+  SimulationParams:
+    render_mode: human
+    observation_window: 12
+    obs_features:
+      - cgm
+      - insulin
+    use_obs_window: true
+AgentParams:
+  agent_name: SAC
+  mode: train
+  soft_alpha: 0.005
+  learning_rate_actor: 0.0003
+  learning_rate_critic: 0.0003
+  batch_size: 512
+  target_network_frequency: 1
+  noise_clip: 0.5
+  entropy_alpha: 0.2
+  gamma_discount: 0.99
+  model_path: ''
+  total_training_steps: 1000000
+  replay_buffer_size: 1000000
+  learning_starts: 2000
+  policy_update_frequency: 1
+  use_layer_norm: true
+JobParams:
+  gpu: true
+  job_name: 'meta_train'
+  run_mode: train
+  seed: 1
+  capture_video: false
+  output_path: ''
+  experiment_name: base

@@ -1,0 +1,120 @@
+import copy
+
+from agent.OffPolicyRL.ReplayBuffer import ReplayMemory
+from agent.utils import log_info, setup_logger
+from tqdm import tqdm
+import numpy as np
+logger = setup_logger()
+
+def train(agent, env, writer, cfg):
+    training_info = {}
+    global_step = 0
+    replay_mem = ReplayMemory(size=cfg.AgentParams.replay_buffer_size)
+    progress = tqdm(total=cfg.AgentParams.total_training_steps)
+    evaluate_flag = False
+    ep = 0
+    accumulated_term = 0
+
+    while global_step < cfg.AgentParams.total_training_steps:
+        obs, _ = env.reset()
+        episodic_return = []
+        tracking_error = env.control_state - env.model_based_equilibrium
+        obs_aug = np.append(obs, tracking_error)
+
+        for _ in range(cfg.GymParams.TaskParams.max_episode_steps):
+
+            action = agent.get_action(obs_aug, mode='train').squeeze()
+            pump_action = agent.action_mapper.map(action)
+            next_obs, rewards, terminations, infos = env.step(pump_action)
+
+            tracking_error = env.control_state - env.model_based_equilibrium  # add tracking error in the observation for fair comparison
+            next_obs_aug = np.append(next_obs, tracking_error)
+
+            replay_mem.add([obs_aug, action, rewards, next_obs_aug, terminations])
+
+            obs_aug = copy.deepcopy(next_obs_aug)
+            episodic_return.append(rewards)
+            global_step += 1
+
+            if global_step > cfg.AgentParams.learning_starts:
+                mini_batch = replay_mem.sample(cfg.AgentParams.batch_size)
+                agent_info = agent.optimize(mini_batch)
+                log_info(writer, global_step, agent_info, 'agent', period=100)
+
+            if global_step % cfg.GymParams.TaskParams.evaluation_period == 0:
+                evaluate_flag = True
+
+            if global_step % 50000 == 0:
+                agent.save_weights(cfg.JobParams.output_path + f'/agent_model_{global_step}/')
+
+            if terminations:
+                accumulated_term += 1
+                break
+
+        ep += 1
+
+        if evaluate_flag:
+            evaluate(agent, env, writer, cfg, global_step, ep)
+            evaluate_flag = False
+
+        training_info['episodic_return'] = sum(episodic_return)
+        training_info['episodic_length'] = len(episodic_return)
+        training_info['episodic_ave_return'] = np.mean(episodic_return)
+        progress.update(training_info['episodic_length'])
+        progress.set_description(f"Step: {global_step}, Return: {training_info['episodic_return']:.2f}")
+        writer.add_scalar("training/episodic_return", training_info['episodic_return'], global_step)
+        writer.add_scalar("training/episodic_length", training_info['episodic_length'], global_step)
+        writer.add_scalar("training/episodic_return_ep", training_info['episodic_return'], ep)
+        writer.add_scalar("training/termination_ep", accumulated_term, ep)
+        writer.add_scalar("training/termination_steps", accumulated_term, global_step)
+
+
+def evaluate(agent, env, writer, cfg, global_step, global_episode):
+    logger.info("Start evaluating the agent...")
+    multi_rollout_return = []
+    multi_rollout_performance = []
+    num_rollouts = 5
+    for episode in range(cfg.GymParams.TaskParams.num_episodes_to_run):
+        accumulated_r = []
+        accumulate_performance_score = []
+
+        for _ in range(num_rollouts):
+            obs, _ = env.reset()
+            episodic_return = []
+            tracking_error = env.control_state - env.model_based_equilibrium
+            obs_aug = np.append(obs, tracking_error)
+
+            for _ in range(cfg.GymParams.TaskParams.max_episode_steps):
+                action = agent.get_action(obs_aug, mode='test').squeeze()
+                pump_action = agent.action_mapper.map(action)
+                next_obs, r, terminations, infos = env.step(pump_action)
+                performance_score = env.get_performance_score()
+                accumulate_performance_score.append(performance_score)
+                tracking_error = env.control_state - env.model_based_equilibrium
+                next_obs_aug = np.append(next_obs, tracking_error)
+                obs_aug = copy.deepcopy(next_obs_aug)
+                episodic_return.append(r)
+
+                if terminations:
+                    break
+
+            accumulated_r.append(sum(episodic_return))
+
+        multi_rollout_return.append(np.mean(accumulated_r))
+        multi_rollout_performance.append(np.mean(accumulate_performance_score))
+
+    performance_mean = np.mean(multi_rollout_performance)
+    performance_std = np.std(multi_rollout_performance)
+    return_mean = np.mean(multi_rollout_return)
+    return_std = np.std(multi_rollout_return)
+    returns_cv = return_std / return_mean  # coefficient of variation (dimensionless)
+    writer.add_scalar("evaluation/episodic_return", return_mean, global_step)
+    writer.add_scalar("evaluation/episodic_cv", returns_cv, global_step)
+    writer.add_scalar("evaluation/performance_mean", performance_mean, global_step)
+    writer.add_scalar("evaluation/performance_std", performance_std, global_step)
+    writer.add_scalar("evaluation/episodic_return_ep", return_mean, global_episode)
+
+    try:
+        env.save_trajectory(cfg.JobParams.output_path + f'{global_step}_traj.png', total_reward=return_mean)
+    except:
+        pass
