@@ -27,15 +27,11 @@ run() {
 
 for SEED in "${SEEDS[@]}"; do
 #   launch all variants in parallel for this SEED
-  run safe_residual_model_based_meta_rl     safe_residual_model_based_meta_rl  "$SEED" NeuralModelParams.model_mode='mse' # 'gaussian'
-  run safe_residual_model_based_residual_rl safe_residual_model_based_residual_rl  "$SEED" NeuralModelParams.model_mode='mse' # 'gaussian'
-  run sac                    sac                         "$SEED"
+  run sac                    sac                            "$SEED"
   run model_based_meta          model_based_meta            "$SEED"
   run data_driven_meta          data_driven_meta            "$SEED"
   run data_driven_con           data_driven_con             "$SEED"
-  run residual                  residual                    "$SEED"
   run safe_meta                 safe_meta                   "$SEED"
-  run safe_residual             safe_residual               "$SEED"
   wait
   echo "[DONE] All experiments for seed=${SEED}"
 done

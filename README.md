@@ -1,10 +1,17 @@
-# Tri-EVO
+# Guard-Evo
 ![Tensorflow](https://img.shields.io/badge/Tensorflow-2.14-orange?logo=tensorflow)
 ![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python)
 ![Linux](https://img.shields.io/badge/Linux-24.04-yellow?logo=linux)
 ## Overview
 
-This projects explores the co-evolution of the policy, dataset and simulation in health care.
+This repository contains the code for  Guard-Evo, a
+safety-aware online RL framework for Type~1 Diabetes management. Guard-Evo
+first meta-trains a data-driven prior policy using randomized simulations based
+on the Bergman Minimal Model, then adapts the policy online to patient-specific
+dynamics. To reduce unsafe interactions during adaptation, a Simplex-style
+safety guard monitors the adaptive policy and invokes a model-based backup
+controller synthesized from a linearized Bergman Minimal Model through an
+LMI-based optimization problem.
 
 
 [//]: # (  <p align="center">)
@@ -43,18 +50,18 @@ https://github.com/jxx123/simglucose
 
 ### Test envs
 ```shell
-  python job/test/test_env_simglucose.py
+  python job/env_test/test_env_simglucose.py
 ```
 
 ```shell
-  python job/test/test_env_glucose.py
+  python job/env_test/test_env_glucose.py
 ```
 
 ## Reproduce  the results
 All scripts to reproduce the results in the paper are included in job/script. One can start any job by following the example below:
 
 ```shell
-   bash job/script/simglucos_test.sh
+   bash job/script/simglucos.sh
 ```
 
 
